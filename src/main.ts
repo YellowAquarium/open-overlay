@@ -2,6 +2,7 @@ import { MOD_ID, MOD_NAME, MOD_VERSION, TAG, normalizeSettings, type OverlaySett
 import { OrmLayerManager, type MapLike } from './OrmLayerManager';
 import { OverlayStore, statusBaseUrl, type ProxyHealth } from './store';
 import { SatelliteLayerManager } from './SatelliteLayerManager';
+import { StationNamer } from './stationNaming';
 import { MapAttribution } from './attribution';
 import { OverlayPanel } from './ui/OverlayPanel';
 import { injectOverlayStyles } from './ui/styles';
@@ -17,6 +18,7 @@ class OpenOverlayMod {
   private layers: OrmLayerManager | null = null;
   private satellite: SatelliteLayerManager | null = null;
   private attribution: MapAttribution | null = null;
+  private stationNamer: StationNamer | null = null;
   private lastHealth: ProxyHealth | null = null;
   private unsubscribe: (() => void) | null = null;
   private initializing: Promise<void> | null = null;
@@ -34,6 +36,7 @@ class OpenOverlayMod {
       this.satellite?.setSettings(this.store!.getSettings());
       this.layers.setMap(map as MapLike);
       this.layers.setSettings(this.store!.getSettings());
+      this.stationNamer?.setMap(map);
     }
   }
 
@@ -51,6 +54,11 @@ class OpenOverlayMod {
 
     this.unsubscribe = store.subscribe(() => this.onStoreChange());
     await store.initialize();
+
+    const stationNamer = new StationNamer(api);
+    stationNamer.setSettings(store.getSettings());
+    stationNamer.start();
+    this.stationNamer = stationNamer;
 
     // Registered per game session, like other floating-panel mods (the game clears panels on exit).
     api.ui.addFloatingPanel({
@@ -79,6 +87,7 @@ class OpenOverlayMod {
       this.lastHealth = health;
       this.satellite?.setSettings(settings);
       layers.setSettings(settings);
+      this.stationNamer?.setSettings(settings);
     }
 
     if ((settings.enabled || settings.satellite.enabled) && !proxyReady && store.getSnapshot().proxyError) {
@@ -120,6 +129,8 @@ class OpenOverlayMod {
     this.layers?.destroy();
     this.satellite?.destroy();
     this.attribution?.destroy();
+    this.stationNamer?.destroy();
+    this.stationNamer = null;
     this.store?.destroy();
     this.layers = null;
     this.satellite = null;

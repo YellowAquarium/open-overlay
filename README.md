@@ -1,7 +1,7 @@
 # Open Overlay
 
 A Subway Builder mod that streams the **entire OpenRailwayMap vector dataset** from
-[openrailwaymap.app](https://openrailwaymap.app) onto the in-game map — the same
+[openrailwaymap.app](https://openrailwaymap.app) onto the in-game map: the same
 data and styling as the website, drawn live as vector layers rather than as
 pictures.
 
@@ -28,7 +28,8 @@ Everything openrailwaymap.app publishes:
 
 Plus **satellite imagery** under the railway data (Google Satellite and Hybrid,
 OpenStreetMap, and the official Google API with your own key), a **station search** (fly to any station in the OpenRailwayMap database) and a
-**feature inspector** (click anything to see its OSM tags and details).
+**feature inspector** (click anything to see its OSM tags and details), and
+**real station names**: new stations you build are named after the nearest real station.
 
 ## Install
 
@@ -44,7 +45,7 @@ The game doesn't let mods start programs themselves, so the proxy is started nex
 game instead and **stops by itself when the game closes**. Nothing to open or close by hand,
 and no console window on Windows.
 
-**Steam** — right-click Subway Builder → *Properties* → *Launch Options*, and paste (with the
+**Steam:** right-click Subway Builder → *Properties* → *Launch Options*, and paste (with the
 real path to the mod folder):
 
 - Windows: `wscript "C:\full\path\to\mods\open-overlay\start-with-game.vbs" %command%`
@@ -52,7 +53,7 @@ real path to the mod folder):
 
 Then just press *Play* in Steam as usual. (Use *Open mods folder* in the mod panel to find the path.)
 
-**Without the launch option** — double-click `start-with-game.vbs` (Windows),
+**Without the launch option:** double-click `start-with-game.vbs` (Windows),
 `start-with-game.command` (macOS) or `start-with-game.sh` (Linux). It starts the proxy in the
 background and then launches the game through Steam. If you don't have the Steam version, set
 `SUBWAY_BUILDER_EXE` in `.env` to the game's path. You can put a shortcut to it on your desktop.
@@ -97,12 +98,32 @@ They work while a game is open and are ignored while you're typing in a text box
 | Signals & POIs | Pick which signal and point-of-interest categories are drawn |
 | Inspect & routes | Click-to-inspect features, load full details, draw a route |
 | Find a station | Search by name or code and fly there |
+| Station naming | Name new stations after the nearest real station (on by default) |
 | Display | Draw above or below your own tracks, light/dark/auto colours, station label style, station name language (automatic from your system like openrailwaymap.app, native only, or a custom code such as `en` or `ja-Latn,en`) |
 | Proxy (always shown) | Proxy address, status, cache size, upstream errors, *Reload overlay* |
 
 Settings are saved between sessions. Most data only appears once you are zoomed in
-(e.g. platforms from zoom 15, signals from zoom 13, platform edges from zoom 17) —
+(e.g. platforms from zoom 15, signals from zoom 13, platform edges from zoom 17),
 exactly like openrailwaymap.app.
+
+## Station naming
+
+The game names a new station after the nearest road, or just "Station" when there
+are no roads nearby. With *Name new stations after real stations* on, Open Overlay
+renames each station you place to the nearest real railway station, halt or tram stop
+in OpenStreetMap, as long as one is within 300 m.
+
+- **When:** as soon as the station is placed, including as a blueprint.
+- **Where the name comes from:** first the OpenRailwayMap station data already loaded
+  on the map, then, if nothing suitable is loaded, a lookup through the
+  [Overpass API](https://overpass-api.de) (made by the proxy and cached for a day).
+- **Language:** the English name when one exists, otherwise the native name. The
+  map's station data only carries English names when the station name language
+  (*Display*) is set to English, so otherwise the English name is looked up online.
+- **What is left alone:** stations from your save, stations rebuilt on the spot of a
+  deleted station (they keep the old name, as in the base game), pocket tracks, and
+  any station you rename before the lookup finishes. You can always rename a station
+  afterwards.
 
 ## Proxy settings
 
@@ -116,13 +137,14 @@ Copy `.env.example` to `.env` next to `proxy.js` and restart the proxy:
 | `ORM_UPSTREAM` | `https://openrailwaymap.app` | Use your own OpenRailwayMap-vector server instead |
 | `ORM_CONTACT` | – | Contact (email or web page) added to the User-Agent, as OpenStreetMap's tile policy asks |
 | `ORM_USER_AGENT` | mod name + version + contact | Full User-Agent override |
-| `ORM_REFERER` | this mod's GitHub page | Referer sent to openrailwaymap.app (required by its server — see below) |
+| `ORM_REFERER` | this mod's GitHub page | Referer sent to openrailwaymap.app (required by its server; see below) |
 | `SATELLITE_CACHE_MB` | `256` | In-memory imagery cache size |
 | `ORM_DISK_CACHE_GB` | `25` | Disk space for saved railway data (0 turns the disk cache off) |
 | `ORM_DISK_REFRESH_DAYS` | `7` | Saved railway tiles are re-checked online after this many days |
 | `GOOGLE_KEYLESS_DISK_CACHE_GB` | `50` | Disk space for saved keyless Google tiles (0 turns it off) |
 | `GOOGLE_KEYLESS_REFRESH_DAYS` | `0` | Re-download saved Google tiles after this many days (0 = never) |
 | `OPEN_OVERLAY_CACHE_DIR` | see below | Where the disk cache lives |
+| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Overpass API server used for station naming |
 | `GOOGLE_MAPS_API_KEY` | – | Enables Google satellite through the official Map Tiles API |
 
 Proxy endpoints: `GET /health`, `/sat/:provider/:z/:x/:y`, `/orm/style.json`, `/orm/tilejson/:source`,
@@ -134,7 +156,7 @@ facility search, milestones).
 
 | Provider | Key needed | Notes |
 | --- | --- | --- |
-| Google Satellite / Google Hybrid (unofficial) | no | Default. Same keyless Google tiles as Orbital Surveyor — see the note below |
+| Google Satellite / Google Hybrid (unofficial) | no | Default. Same keyless Google tiles as Orbital Surveyor; see the note below |
 | OpenStreetMap | no | The standard OSM street map rather than imagery |
 | Google Satellite | `GOOGLE_MAPS_API_KEY` in `.env` | Official Google Map Tiles API (Google Cloud project with billing). Follows Google's caching headers and shows the "Google Maps" credit with the copyright for the area on screen, as Google requires |
 
@@ -227,6 +249,11 @@ proxy to scrape tiles. If you need heavy use, self-host
 [OpenRailwayMap-vector](https://github.com/hiddewie/OpenRailwayMap-vector) and set
 `ORM_UPSTREAM`.
 
+Station naming asks the public Overpass API for stations near each station you build,
+one lookup at a time, and caches the answers. Please follow the
+[Overpass API usage policy](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html)
+too, or set `OVERPASS_URL` to your own server.
+
 Railway data © [OpenRailwayMap](https://openrailwaymap.app) and
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
 The credit line is shown on the map whenever the overlay is on.
@@ -269,4 +296,4 @@ npm run proxy      # run the proxy from source
 - **Proxy window shows `status=403`** – openrailwaymap.app refused the requests. Make sure you are running the proxy from this version (it prints the Referer it sends when it starts), restart it, then press *Reload overlay*.
 - **"N layers unsupported by this game version"** – the game's MapLibre is older than openrailwaymap.app's style needs; the rest of the overlay still works.
 
-MIT licensed — see `LICENSE`.
+MIT licensed; see `LICENSE`.

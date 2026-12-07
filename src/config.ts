@@ -185,6 +185,8 @@ export type OverlaySettings = {
   /** OSM language code(s) used when languageMode is "custom", e.g. "en" or "ja-Latn,en". */
   language: string;
   inspectOnClick: boolean;
+  /** Rename newly placed stations after the nearest real station (OpenRailwayMap tiles, then Overpass). */
+  nameStations: boolean;
   mapState: OrmMapState;
   satellite: SatelliteSettings;
 };
@@ -238,6 +240,7 @@ export const DEFAULT_SETTINGS: OverlaySettings = {
   languageMode: 'auto',
   language: '',
   inspectOnClick: false,
+  nameStations: true,
   mapState: { ...DEFAULT_MAP_STATE },
   satellite: { ...DEFAULT_SATELLITE },
 };
@@ -312,6 +315,7 @@ export function normalizeSettings(value: unknown): OverlaySettings {
       : (normalizeLanguage(input.language) ? 'custom' : 'auto'),
     language: normalizeLanguage(input.language),
     inspectOnClick: bool(input.inspectOnClick, DEFAULT_SETTINGS.inspectOnClick),
+    nameStations: bool(input.nameStations, DEFAULT_SETTINGS.nameStations),
     mapState: normalizeMapState(input.mapState),
     satellite: normalizeSatellite(input.satellite),
   };
