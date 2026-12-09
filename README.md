@@ -77,7 +77,9 @@ On macOS/Linux you may first need `chmod +x` on the launcher. You can also run `
 
 The proxy listens on `http://127.0.0.1:8788` (Orbital Surveyor uses 8787, so both mods can run side by side).
 It also answers the mod's status checks on the next port, 8789, so slow tile downloads can't make a
-busy proxy look like it has stopped.
+busy proxy look like it has stopped. Ports 8790 to 8792 serve the same tiles again: the game opens
+at most 6 connections to one address, so spreading the tiles over four addresses lets it download
+four times as many at once.
 
 ## Keyboard shortcuts
 
@@ -133,14 +135,16 @@ Copy `.env.example` to `.env` next to `proxy.js` and restart the proxy:
 | --- | --- | --- |
 | `PROXY_PORT` | `8788` | Local port (change the address in the panel to match) |
 | `ORM_CACHE_MB` | `256` | In-memory cache size |
-| `ORM_MAX_CONCURRENT` | `8` | Maximum parallel requests to openrailwaymap.app |
+| `ORM_MAX_CONCURRENT` | `12` | Maximum parallel requests to openrailwaymap.app |
 | `ORM_UPSTREAM` | `https://openrailwaymap.app` | Use your own OpenRailwayMap-vector server instead |
 | `ORM_CONTACT` | – | Contact (email or web page) added to the User-Agent, as OpenStreetMap's tile policy asks |
 | `ORM_USER_AGENT` | mod name + version + contact | Full User-Agent override |
 | `ORM_REFERER` | this mod's GitHub page | Referer sent to openrailwaymap.app (required by its server; see below) |
 | `SATELLITE_CACHE_MB` | `256` | In-memory imagery cache size |
 | `ORM_DISK_CACHE_GB` | `25` | Disk space for saved railway data (0 turns the disk cache off) |
-| `ORM_DISK_REFRESH_DAYS` | `7` | Saved railway tiles are re-checked online after this many days |
+| `ORM_DISK_REFRESH_DAYS` | `7` | Saved railway tiles older than this are still shown at once, then updated in the background |
+| `PROXY_TILE_PORTS` | `3` | Extra ports serving tiles (from the status port + 1); 0 turns them off |
+| `TILE_LOG` | off | `1` writes a diagnostic line per railway tile to `logs/tiles.log` |
 | `GOOGLE_KEYLESS_DISK_CACHE_GB` | `50` | Disk space for saved keyless Google tiles (0 turns it off) |
 | `GOOGLE_KEYLESS_REFRESH_DAYS` | `0` | Re-download saved Google tiles after this many days (0 = never) |
 | `OPEN_OVERLAY_CACHE_DIR` | see below | Where the disk cache lives |
@@ -206,7 +210,7 @@ If a railway tile takes longer than 0.8 s (`STANDIN_AFTER_MS`), the proxy answer
 with a stand-in built from tiles it already has for nearby zoom levels: the four (or sixteen)
 more detailed tiles beneath it after zooming out, or the nearest saved coarser tile after zooming
 in. The mod then swaps in the real tile as soon as it has arrived (it checks every 2 s). Tiles
-that fail are no longer left as permanent holes - they're tried again after 30 s. Requests for
+that fail are no longer left as permanent holes; they're tried again after 30 s. Requests for
 the view on screen now go to the front of the download queue, ahead of views you've already left.
 
 ## Disk cache
@@ -214,9 +218,11 @@ the view on screen now go to the front of the download queue, ahead of views you
 Tiles you've looked at are saved to disk, so they load instantly next time and still show
 when openrailwaymap.app or Google can't be reached:
 
-- **Railway data** (OpenRailwayMap tiles, style, symbols): up to **25 GB**. Saved tiles are used
-  straight away; after 7 days they are re-checked online the next time you look at them (the
-  railway data upstream changes daily). If the server can't be reached, the saved copy is shown.
+- **Railway data** (OpenRailwayMap tiles, style, symbols): up to **25 GB**. Saved tiles are always
+  shown straight away. Once a tile is more than 7 days old, the proxy also fetches a new copy in
+  the background whenever nothing more urgent is downloading (the railway data upstream changes
+  daily), and the update appears the next time that tile is loaded. If the server can't be
+  reached, the saved copy simply stays.
 - **Google imagery (keyless options):** up to **50 GB**, kept until space is needed.
 - The official Google API option and OpenStreetMap tiles are **not** saved to disk.
 

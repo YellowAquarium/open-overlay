@@ -1,6 +1,6 @@
 {
   "name": "open-overlay",
-  "version": "1.2.12",
+  "version": "1.2.13",
   "description": "OpenRailwayMap vector overlay for Subway Builder, streamed through a local proxy",
   "main": "dist/index.js",
   "type": "module",
