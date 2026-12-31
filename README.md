@@ -34,7 +34,7 @@ OpenStreetMap, and the official Google API with your own key), a **station searc
 ## Install
 
 1. Install [Node.js](https://nodejs.org/) 18 or newer.
-2. Put the mod folder in your Subway Builder mods folder (or install it through Railyard).
+2. Put the mod folder in your Subway Builder mods folder.
 3. Set up the proxy to start and stop with the game (see below), or start it by hand.
 4. Enable **Open Overlay** under *Settings → Mods*.
 5. Open the **Open Overlay** panel in game and switch the overlay on.
